@@ -1,0 +1,10 @@
+// Web build: browser localStorage, same functions as db.js
+const read = (key, empty) => JSON.parse(localStorage.getItem(key)) ?? empty;
+const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+export async function init() {}
+export async function getExpenses() { return read('expenses', []); }
+export async function addExpense(e) { write('expenses', [{ ...e, id: Date.now() }, ...read('expenses', [])]); }
+export async function deleteExpense(id) { write('expenses', read('expenses', []).filter(e => e.id !== id)); }
+export async function getBudgets() { return read('budgets', {}); }
+export async function setBudget(category, amount) { write('budgets', { ...read('budgets', {}), [category]: amount }); }

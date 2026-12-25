@@ -1,0 +1,125 @@
+import { useEffect, useState } from 'react';
+import { ScrollView, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import * as db from './db';
+
+const CATEGORIES = ['Food', 'Transport', 'Rent', 'Data & airtime', 'School', 'Other'];
+const money = n => 'KSh ' + Math.round(n).toLocaleString('en-KE');
+const today = () => {
+  const d = new Date();
+  return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
+export default function App() {
+  const [expenses, setExpenses] = useState([]);
+  const [budgets, setBudgets] = useState({});
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [limit, setLimit] = useState('');
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setExpenses(await db.getExpenses());
+    setBudgets(await db.getBudgets());
+  };
+  const run = async task => {
+    try { await task(); await load(); setError(''); }
+    catch (e) { setError('Could not save or load: ' + e.message); }
+  };
+  useEffect(() => { run(db.init); }, []);
+
+  const add = () => {
+    const value = Number(amount);
+    if (!(value > 0)) return setError('Enter an amount above 0.');
+    run(async () => {
+      await db.addExpense({ amount: value, category, note: note.trim(), date: today() });
+      setAmount(''); setNote('');
+    });
+  };
+  const saveBudget = () => {
+    const value = Number(limit);
+    if (!(value > 0)) return setError('Enter a budget above 0.');
+    run(async () => { await db.setBudget(category, value); setLimit(''); });
+  };
+
+  const month = today().slice(0, 7);
+  const thisMonth = expenses.filter(e => e.date.startsWith(month));
+  const spent = c => thisMonth.filter(e => e.category === c).reduce((s, e) => s + e.amount, 0);
+  const total = thisMonth.reduce((s, e) => s + e.amount, 0);
+  const biggest = Math.max(1, ...CATEGORIES.map(spent));
+
+  return (
+    <SafeAreaProvider>
+      <SafeAreaView style={s.screen}>
+        <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+          <Text style={s.label}>Spent this month</Text>
+          <Text style={s.total}>{money(total)}</Text>
+
+          <Text style={s.heading}>Add an expense</Text>
+          <View style={s.chips}>
+            {CATEGORIES.map(c => (
+              <Pressable key={c} onPress={() => setCategory(c)} style={[s.chip, c === category && s.chipOn]}>
+                <Text style={c === category && s.white}>{c}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <TextInput style={s.input} placeholder="Amount (KSh)" keyboardType="numeric" value={amount} onChangeText={setAmount} />
+          <TextInput style={s.input} placeholder="Note (optional)" value={note} onChangeText={setNote} />
+          <Pressable style={s.button} onPress={add}><Text style={s.white}>Save expense</Text></Pressable>
+          <TextInput style={s.input} placeholder={`Monthly budget for ${category}`} keyboardType="numeric" value={limit} onChangeText={setLimit} />
+          <Pressable style={s.button} onPress={saveBudget}><Text style={s.white}>Save budget</Text></Pressable>
+          {!!error && <Text style={s.error}>{error}</Text>}
+
+          <Text style={s.heading}>Where it went</Text>
+          {CATEGORIES.map(c => {
+            const used = spent(c), max = budgets[c];
+            const over = max && used > max;
+            const width = Math.min(100, (used / (max || biggest)) * 100);
+            return (
+              <View key={c} style={s.row}>
+                <Text style={over && s.error}>
+                  {c}: {money(used)}{max ? ` of ${money(max)}` : ''}{over ? ' (over budget)' : ''}
+                </Text>
+                <View style={s.track}>
+                  <View style={[s.bar, { width: `${width}%` }, over && s.barOver]} />
+                </View>
+              </View>
+            );
+          })}
+
+          <Text style={s.heading}>Recent expenses</Text>
+          {!expenses.length && <Text>No expenses yet. Add your first one above.</Text>}
+          {expenses.slice(0, 20).map(e => (
+            <View key={e.id} style={s.item}>
+              <Text style={s.itemText}>{e.date}  {e.category}  {money(e.amount)}{e.note ? `\n${e.note}` : ''}</Text>
+              <Pressable onPress={() => run(() => db.deleteExpense(e.id))}><Text style={s.error}>Delete</Text></Pressable>
+            </View>
+          ))}
+        </ScrollView>
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+const green = '#0b5d4b';
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#f3f7f5' },
+  content: { padding: 20, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  label: { color: '#4b5a55' },
+  total: { fontSize: 40, fontWeight: '800', color: green },
+  heading: { fontSize: 18, fontWeight: '700', marginTop: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, backgroundColor: '#fff' },
+  chipOn: { backgroundColor: green },
+  white: { color: '#fff', fontWeight: '600' },
+  input: { backgroundColor: '#fff', borderRadius: 8, padding: 12 },
+  button: { backgroundColor: green, borderRadius: 8, padding: 14, alignItems: 'center' },
+  error: { color: '#b3261e' },
+  row: { gap: 4 },
+  track: { height: 10, backgroundColor: '#dde7e3', borderRadius: 5 },
+  bar: { height: 10, backgroundColor: green, borderRadius: 5 },
+  barOver: { backgroundColor: '#b3261e' },
+  item: { flexDirection: 'row', gap: 12, backgroundColor: '#fff', padding: 12, borderRadius: 8 },
+  itemText: { flex: 1 },
+});
