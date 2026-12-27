@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as db from './db';
+import { quoteOfTheDay } from './quotes';
+import { useFonts, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 
-const CATEGORIES = ['Food', 'Transport', 'Rent', 'Data & airtime', 'School', 'Other'];
+const DEFAULTS = ['Food', 'Transport', 'Rent', 'Data & airtime', 'School'];
 const money = n => 'KSh ' + Math.round(n).toLocaleString('en-KE');
 const today = () => {
   const d = new Date();
@@ -11,9 +13,12 @@ const today = () => {
 };
 
 export default function App() {
+  useFonts({ PlayfairDisplay_400Regular_Italic });
   const [expenses, setExpenses] = useState([]);
   const [budgets, setBudgets] = useState({});
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [custom, setCustom] = useState([]);
+  const [newName, setNewName] = useState('');
+  const [category, setCategory] = useState(DEFAULTS[0]);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const [limit, setLimit] = useState('');
@@ -22,6 +27,7 @@ export default function App() {
   const load = async () => {
     setExpenses(await db.getExpenses());
     setBudgets(await db.getBudgets());
+    setCustom(await db.getCategories());
   };
   const run = async task => {
     try { await task(); await load(); setError(''); }
@@ -43,6 +49,14 @@ export default function App() {
     run(async () => { await db.setBudget(category, value); setLimit(''); });
   };
 
+  const CATEGORIES = [...DEFAULTS, ...custom, 'Other'];
+  const addCategory = () => {
+    const name = newName.trim();
+    if (!name) return setError('Enter a category name.');
+    if (CATEGORIES.some(c => c.toLowerCase() === name.toLowerCase())) return setError('That category already exists.');
+    run(async () => { await db.addCategory(name); setCategory(name); setNewName(''); });
+  };
+
   const month = today().slice(0, 7);
   const thisMonth = expenses.filter(e => e.date.startsWith(month));
   const spent = c => thisMonth.filter(e => e.category === c).reduce((s, e) => s + e.amount, 0);
@@ -53,6 +67,7 @@ export default function App() {
     <SafeAreaProvider>
       <SafeAreaView style={s.screen}>
         <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+          <Text style={s.quote}>“{quoteOfTheDay()}”</Text>
           <Text style={s.label}>Spent this month</Text>
           <Text style={s.total}>{money(total)}</Text>
 
@@ -64,6 +79,8 @@ export default function App() {
               </Pressable>
             ))}
           </View>
+          <TextInput style={s.input} placeholder="New category, e.g. Leisure" maxLength={20} value={newName} onChangeText={setNewName} />
+          <Pressable style={s.button} onPress={addCategory}><Text style={s.white}>Add category</Text></Pressable>
           <TextInput style={s.input} placeholder="Amount (KSh)" keyboardType="numeric" value={amount} onChangeText={setAmount} />
           <TextInput style={s.input} placeholder="Note (optional)" value={note} onChangeText={setNote} />
           <Pressable style={s.button} onPress={add}><Text style={s.white}>Save expense</Text></Pressable>
@@ -107,6 +124,7 @@ const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f3f7f5' },
   content: { padding: 20, gap: 10, width: '100%', maxWidth: 520, alignSelf: 'center' },
   label: { color: '#4b5a55' },
+  quote: { fontFamily: 'PlayfairDisplay_400Regular_Italic', fontSize: 20, lineHeight: 28, color: '#0b5d4b', textAlign: 'center', marginVertical: 8 },
   total: { fontSize: 40, fontWeight: '800', color: green },
   heading: { fontSize: 18, fontWeight: '700', marginTop: 16 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

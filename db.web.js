@@ -8,3 +8,5 @@ export async function addExpense(e) { write('expenses', [{ ...e, id: Date.now() 
 export async function deleteExpense(id) { write('expenses', read('expenses', []).filter(e => e.id !== id)); }
 export async function getBudgets() { return read('budgets', {}); }
 export async function setBudget(category, amount) { write('budgets', { ...read('budgets', {}), [category]: amount }); }
+export async function getCategories() { return read('categories', []); }
+export async function addCategory(name) { write('categories', [...read('categories', []), name]); }

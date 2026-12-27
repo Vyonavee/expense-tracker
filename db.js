@@ -9,8 +9,14 @@ export async function init() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       amount REAL NOT NULL, category TEXT NOT NULL, note TEXT, date TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS budgets (category TEXT PRIMARY KEY, amount REAL NOT NULL);
+    CREATE TABLE IF NOT EXISTS categories (name TEXT PRIMARY KEY);
   `);
 }
+export async function getCategories() {
+  const rows = await db.getAllAsync('SELECT name FROM categories ORDER BY rowid');
+  return rows.map(r => r.name);
+}
+export const addCategory = name => db.runAsync('INSERT INTO categories (name) VALUES (?)', [name]);
 export const getExpenses = () => db.getAllAsync('SELECT * FROM expenses ORDER BY date DESC, id DESC');
 export const addExpense = e => db.runAsync(
   'INSERT INTO expenses (amount, category, note, date) VALUES (?, ?, ?, ?)',
