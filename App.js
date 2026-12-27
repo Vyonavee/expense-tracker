@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as db from './db';
+import * as reminders from './reminders';
 import { quoteOfTheDay } from './quotes';
 import { useFonts, PlayfairDisplay_400Regular_Italic } from '@expo-google-fonts/playfair-display';
 
@@ -23,17 +24,28 @@ export default function App() {
   const [note, setNote] = useState('');
   const [limit, setLimit] = useState('');
   const [error, setError] = useState('');
+  const [lessons, setLessons] = useState([]);
+  const [lesson, setLesson] = useState('');
+  const [remindersOn, setRemindersOn] = useState(false);
 
   const load = async () => {
     setExpenses(await db.getExpenses());
     setBudgets(await db.getBudgets());
     setCustom(await db.getCategories());
+    setLessons(await db.getLessons());
   };
   const run = async task => {
     try { await task(); await load(); setError(''); }
     catch (e) { setError('Could not save or load: ' + e.message); }
   };
   useEffect(() => { run(db.init); }, []);
+  useEffect(() => { reminders.isOn().then(setRemindersOn).catch(() => {}); }, []);
+  const toggleReminders = async () => {
+    try {
+      await (remindersOn ? reminders.turnOff() : reminders.turnOn());
+      setRemindersOn(!remindersOn); setError('');
+    } catch (e) { setError(e.message); }
+  };
 
   const add = () => {
     const value = Number(amount);
@@ -57,11 +69,19 @@ export default function App() {
     run(async () => { await db.addCategory(name); setCategory(name); setNewName(''); });
   };
 
+  const saveLesson = () => {
+    const text = lesson.trim();
+    if (!text) return setError('Write a note first.');
+    run(async () => { await db.addLesson(text, today()); setLesson(''); });
+  };
+
   const month = today().slice(0, 7);
   const thisMonth = expenses.filter(e => e.date.startsWith(month));
   const spent = c => thisMonth.filter(e => e.category === c).reduce((s, e) => s + e.amount, 0);
   const total = thisMonth.reduce((s, e) => s + e.amount, 0);
   const biggest = Math.max(1, ...CATEGORIES.map(spent));
+
+  const warnings = CATEGORIES.filter(c => budgets[c] && spent(c) >= budgets[c] * 0.8);
 
   return (
     <SafeAreaProvider>
@@ -70,6 +90,17 @@ export default function App() {
           <Text style={s.quote}>“{quoteOfTheDay()}”</Text>
           <Text style={s.label}>Spent this month</Text>
           <Text style={s.total}>{money(total)}</Text>
+          {warnings.map(c => (
+            <Text key={c} style={s.error}>
+              {spent(c) > budgets[c] ? `You're over your ${c} budget.` : `You've used ${Math.floor(spent(c) / budgets[c] * 100)}% of your ${c} budget.`}
+            </Text>
+          ))}
+
+          {reminders.supported && (
+            <Pressable style={s.button} onPress={toggleReminders}>
+              <Text style={s.white}>{remindersOn ? 'Turn off reminders' : 'Remind me 3 times a day'}</Text>
+            </Pressable>
+          )}
 
           <Text style={s.heading}>Add an expense</Text>
           <View style={s.chips}>
@@ -111,6 +142,17 @@ export default function App() {
             <View key={e.id} style={s.item}>
               <Text style={s.itemText}>{e.date}  {e.category}  {money(e.amount)}{e.note ? `\n${e.note}` : ''}</Text>
               <Pressable onPress={() => run(() => db.deleteExpense(e.id))}><Text style={s.error}>Delete</Text></Pressable>
+            </View>
+          ))}
+
+          <Text style={s.heading}>Notes and lessons</Text>
+          <TextInput style={s.input} placeholder="What did you learn about your money?" multiline value={lesson} onChangeText={setLesson} />
+          <Pressable style={s.button} onPress={saveLesson}><Text style={s.white}>Save note</Text></Pressable>
+          {!!error && <Text style={s.error}>{error}</Text>}
+          {lessons.map(l => (
+            <View key={l.id} style={s.item}>
+              <Text style={s.itemText}>{l.date}{'\n'}{l.text}</Text>
+              <Pressable onPress={() => run(() => db.deleteLesson(l.id))}><Text style={s.error}>Delete</Text></Pressable>
             </View>
           ))}
         </ScrollView>

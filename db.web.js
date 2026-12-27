@@ -10,3 +10,6 @@ export async function getBudgets() { return read('budgets', {}); }
 export async function setBudget(category, amount) { write('budgets', { ...read('budgets', {}), [category]: amount }); }
 export async function getCategories() { return read('categories', []); }
 export async function addCategory(name) { write('categories', [...read('categories', []), name]); }
+export async function getLessons() { return read('lessons', []); }
+export async function addLesson(text, date) { write('lessons', [{ id: Date.now(), text, date }, ...read('lessons', [])]); }
+export async function deleteLesson(id) { write('lessons', read('lessons', []).filter(l => l.id !== id)); }
