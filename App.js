@@ -110,12 +110,12 @@ export default function App() {
               </Pressable>
             ))}
           </View>
-          <TextInput style={s.input} placeholder="New category, e.g. Leisure" maxLength={20} value={newName} onChangeText={setNewName} />
+          <TextInput placeholderTextColor="#6b7a75" style={s.input} placeholder="New category, e.g. Leisure" maxLength={20} value={newName} onChangeText={setNewName} />
           <Pressable style={s.button} onPress={addCategory}><Text style={s.white}>Add category</Text></Pressable>
-          <TextInput style={s.input} placeholder="Amount (KSh)" keyboardType="numeric" value={amount} onChangeText={setAmount} />
-          <TextInput style={s.input} placeholder="Note (optional)" value={note} onChangeText={setNote} />
+          <TextInput placeholderTextColor="#6b7a75" style={s.input} placeholder="Amount (KSh)" keyboardType="numeric" value={amount} onChangeText={setAmount} />
+          <TextInput placeholderTextColor="#6b7a75" style={s.input} placeholder="Note (optional)" value={note} onChangeText={setNote} />
           <Pressable style={s.button} onPress={add}><Text style={s.white}>Save expense</Text></Pressable>
-          <TextInput style={s.input} placeholder={`Monthly budget for ${category}`} keyboardType="numeric" value={limit} onChangeText={setLimit} />
+          <TextInput placeholderTextColor="#6b7a75" style={s.input} placeholder={`Monthly budget for ${category}`} keyboardType="numeric" value={limit} onChangeText={setLimit} />
           <Pressable style={s.button} onPress={saveBudget}><Text style={s.white}>Save budget</Text></Pressable>
           {!!error && <Text style={s.error}>{error}</Text>}
 
@@ -146,7 +146,7 @@ export default function App() {
           ))}
 
           <Text style={s.heading}>Notes and lessons</Text>
-          <TextInput style={s.input} placeholder="What did you learn about your money?" multiline value={lesson} onChangeText={setLesson} />
+          <TextInput placeholderTextColor="#6b7a75" style={s.input} placeholder="What did you learn about your money?" multiline value={lesson} onChangeText={setLesson} />
           <Pressable style={s.button} onPress={saveLesson}><Text style={s.white}>Save note</Text></Pressable>
           {!!error && <Text style={s.error}>{error}</Text>}
           {lessons.map(l => (
@@ -173,7 +173,7 @@ const s = StyleSheet.create({
   chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 20, backgroundColor: '#fff' },
   chipOn: { backgroundColor: green },
   white: { color: '#fff', fontWeight: '600' },
-  input: { backgroundColor: '#fff', borderRadius: 8, padding: 12 },
+  input: { backgroundColor: '#fff', color: '#111', borderRadius: 8, padding: 12 },
   button: { backgroundColor: green, borderRadius: 8, padding: 14, alignItems: 'center' },
   error: { color: '#b3261e' },
   row: { gap: 4 },
